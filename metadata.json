@@ -1,0 +1,10 @@
+{
+  "name": "VitalTrack - Health & Fitness Monitoring",
+  "description": "Aplikasi web monitoring kesehatan & kebugaran dengan pelacakan aktivitas, kalkulator kalori MET, analisis BMI, nutrisi & hidrasi, serta source code Django lengkap untuk Windows 11.",
+  "requestFramePermissions": [
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

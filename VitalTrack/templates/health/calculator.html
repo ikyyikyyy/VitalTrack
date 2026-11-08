@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}Kalkulator Kalori MET - VitalTrack{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0" style="max-width: 840px;">
+  <div class="mb-4">
+    <a href="{% url 'health_overview' %}" class="text-muted text-decoration-none small d-flex align-items-center gap-1 mb-2">
+      <i data-lucide="arrow-left" style="width: 14px; height: 14px;"></i> Kembali ke Metrik Kesehatan
+    </a>
+    <h2 class="fw-bold text-white mb-1">Kalkulator Kalori Terbakar (MET)</h2>
+    <p class="text-muted small">
+      Hitung estimasi energi yang dibakar saat berolahraga menggunakan standar ilmiah <em>Metabolic Equivalent of Task</em> (MET).
+    </p>
+  </div>
+
+  <!-- Medical & Statistical Disclaimer -->
+  <div class="alert alert-dark border border-vital d-flex align-items-center gap-2 mb-4">
+    <i data-lucide="info" class="text-warning" style="width: 20px; height: 20px; min-width: 20px;"></i>
+    <div class="small text-muted">
+      <strong class="text-white">Penting (Disclaimer):</strong> Hasil perhitungan kalori di bawah ini merupakan <strong>estimasi fisiologis standar</strong> dan bukan hasil pengukuran laboratorium medis langsung. Pembakaran kalori aktual dipengaruhi oleh faktor usia, komposisi otot, metabolisme basal, dan suhu lingkungan.
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Calculator Form -->
+    <div class="col-12 col-md-6">
+      <div class="card p-4 h-100">
+        <h5 class="fw-bold text-white mb-3">Parameter Olahraga</h5>
+        <form method="POST">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label text-white small">Jenis Aktivitas & Intensitas</label>
+            <select name="activity_key" class="form-select" id="activitySelect">
+              {% for key, val in met_table.items %}
+              <option value="{{ key }}" data-met="{{ val.met }}">{{ val.name }} (MET: {{ val.met }})</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label text-white small">Berat Badan (kg)</label>
+            <input type="number" step="0.1" name="weight_kg" id="inputWeight" value="{{ default_weight }}" class="form-control" required>
+            <div class="form-text text-muted" style="font-size: 0.72rem;">Diambil otomatis dari profil Anda.</div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label text-white small">Durasi Latihan (Menit)</label>
+            <input type="number" name="duration_minutes" id="inputDuration" value="30" min="1" class="form-control" required>
+          </div>
+
+          <button type="submit" class="btn btn-vital w-100">Hitung Kalori Sekarang</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Result & Formula Breakdown Card -->
+    <div class="col-12 col-md-6">
+      <div class="card p-4 h-100 d-flex flex-column justify-content-between">
+        <div>
+          <h5 class="fw-bold text-white mb-3">Hasil Estimasi Kalori</h5>
+          {% if result %}
+          <div class="p-4 rounded-3 bg-dark border border-vital text-center mb-3">
+            <span class="text-muted small text-uppercase">Estimasi Terbakar</span>
+            <div class="display-4 fw-bold text-vital-accent mt-1">{{ result.calories }}</div>
+            <div class="text-muted small">Kilokalori (kcal)</div>
+          </div>
+
+          <div class="p-3 rounded-2 bg-vital-sec border border-vital small mb-3">
+            <div class="d-flex justify-content-between mb-1">
+              <span class="text-muted">Aktivitas:</span>
+              <span class="text-white fw-semibold">{{ result.activity_name }}</span>
+            </div>
+            <div class="d-flex justify-content-between mb-1">
+              <span class="text-muted">Koefisien MET:</span>
+              <span class="text-vital-sky fw-semibold">{{ result.met }}</span>
+            </div>
+            <div class="d-flex justify-content-between mb-1">
+              <span class="text-muted">Berat Badan:</span>
+              <span class="text-white fw-semibold">{{ result.weight }} kg</span>
+            </div>
+            <div class="d-flex justify-content-between">
+              <span class="text-muted">Durasi:</span>
+              <span class="text-white fw-semibold">{{ result.duration }} menit</span>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-2 bg-dark border border-vital">
+            <div class="text-muted small mb-1 fw-bold">Rincian Perhitungan Rumus:</div>
+            <div class="font-monospace text-white small" style="word-break: break-all;">
+              {{ result.formula_str }}
+            </div>
+          </div>
+          {% else %}
+          <div class="text-center py-5">
+            <div class="d-inline-flex p-3 rounded-circle bg-dark border border-vital text-vital-accent mb-3">
+              <i data-lucide="flame" style="width: 32px; height: 32px;"></i>
+            </div>
+            <h6 class="text-white fw-bold">Siap Menghitung</h6>
+            <p class="text-muted small">
+              Pilih aktivitas dan durasi latihan di formulir sebelah kiri untuk melihat estimasi kalori ilmiah MET.
+            </p>
+          </div>
+          {% endif %}
+        </div>
+
+        <div class="mt-4 pt-3 border-top border-vital small text-muted">
+          <strong>Rumus Resmi:</strong><br>
+          <code>Calories = (MET × 3.5 × Berat_kg / 200) × Durasi_menit</code>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

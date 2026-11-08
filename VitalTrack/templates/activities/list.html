@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}Daftar Aktivitas - VitalTrack{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-4 gap-3">
+    <div>
+      <h2 class="fw-bold mb-1 text-white">Riwayat Aktivitas</h2>
+      <p class="text-muted mb-0">Semua catatan olahraga, sesi lari, dan latihan kebugaran Anda.</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <a href="{% url 'activity_live_gps' %}" class="btn btn-vital d-flex align-items-center gap-1">
+        <i data-lucide="navigation" style="width: 16px; height: 16px;"></i> Rekam Live GPS
+      </a>
+      <a href="{% url 'activity_add' %}" class="btn btn-vital-outline d-flex align-items-center gap-1">
+        <i data-lucide="plus" style="width: 16px; height: 16px;"></i> Catat Manual
+      </a>
+    </div>
+  </div>
+
+  <!-- Filters Card -->
+  <div class="card p-3 mb-4">
+    <form method="GET" action="{% url 'activity_list' %}" class="row g-2 align-items-end">
+      <div class="col-12 col-md-3">
+        <label class="form-label small text-muted mb-1">Cari Nama / Kata Kunci</label>
+        <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Contoh: Lari Pagi...">
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label small text-muted mb-1">Jenis Olahraga</label>
+        <select name="type" class="form-select">
+          <option value="">Semua Kategori</option>
+          {% for key, label in activity_types %}
+          <option value="{{ key }}" {% if type_filter == key %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small text-muted mb-1">Dari Tanggal</label>
+        <input type="date" name="date_from" value="{{ date_from }}" class="form-control">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small text-muted mb-1">Sampai Tanggal</label>
+        <input type="date" name="date_to" value="{{ date_to }}" class="form-control">
+      </div>
+      <div class="col-6 col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-vital w-100">Filter</button>
+        {% if q or type_filter or date_from or date_to %}
+        <a href="{% url 'activity_list' %}" class="btn btn-outline-secondary" title="Reset filter">
+          <i data-lucide="rotate-ccw" style="width: 16px; height: 16px;"></i>
+        </a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <!-- Activity Cards / Table -->
+  <div class="card p-3">
+    {% if activities %}
+    <div class="table-responsive">
+      <table class="table table-dark table-hover align-middle mb-0">
+        <thead>
+          <tr class="text-muted small text-uppercase">
+            <th>Aktivitas</th>
+            <th>Tanggal</th>
+            <th>Durasi</th>
+            <th>Jarak</th>
+            <th>Langkah</th>
+            <th>Kalori</th>
+            <th>Kecepatan</th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for act in activities %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-dark border border-vital text-vital-accent p-2">
+                  <i data-lucide="{% if act.activity_type == 'running' %}activity{% elif act.activity_type == 'cycling' %}bike{% elif act.activity_type == 'swimming' %}waves{% else %}dumbbell{% endif %}" style="width: 16px; height: 16px;"></i>
+                </span>
+                <div>
+                  <a href="{% url 'activity_detail' act.id %}" class="fw-semibold text-white text-decoration-none hover-accent">
+                    {{ act.name }}
+                  </a>
+                  <div class="text-muted small">
+                    {{ act.get_activity_type_display }}
+                    {% if act.has_gps %}
+                    <span class="badge bg-info-subtle text-info ms-1" style="font-size: 0.65rem;">GPS Track</span>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            </td>
+            <td>{{ act.date|date:"d M Y" }}</td>
+            <td>{{ act.duration_minutes }} mnt</td>
+            <td>{{ act.distance_km }} km</td>
+            <td>{{ act.steps }}</td>
+            <td><span class="text-vital-accent fw-bold">{{ act.calories_burned }}</span> kcal</td>
+            <td>{{ act.average_speed_kmh }} km/h</td>
+            <td class="text-end">
+              <a href="{% url 'activity_detail' act.id %}" class="btn btn-sm btn-outline-light me-1" title="Lihat">
+                <i data-lucide="eye" style="width: 14px; height: 14px;"></i>
+              </a>
+              <a href="{% url 'activity_edit' act.id %}" class="btn btn-sm btn-outline-secondary me-1" title="Edit">
+                <i data-lucide="pencil" style="width: 14px; height: 14px;"></i>
+              </a>
+              <a href="{% url 'activity_delete' act.id %}" class="btn btn-sm btn-outline-danger" title="Hapus">
+                <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+      <i data-lucide="search-x" class="text-muted mb-3" style="width: 40px; height: 40px;"></i>
+      <h6 class="text-white fw-bold">Tidak Ada Aktivitas Sesuai Filter</h6>
+      <p class="text-muted small">Coba ubah kata kunci atau hapus filter tanggal.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

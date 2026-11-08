@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block title %}Nutrisi & Hidrasi - VitalTrack{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-4 gap-3">
+    <div>
+      <h2 class="fw-bold mb-1 text-white">Nutrisi & Hidrasi Harian</h2>
+      <p class="text-muted mb-0">Catat asupan makanan, pantau konsumsi kalori, dan jaga target hidrasi air minum harian.</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <!-- Date Picker -->
+      <form method="GET" class="d-flex align-items-center gap-2">
+        <label class="text-muted small">Tanggal:</label>
+        <input type="date" name="date" value="{{ current_date|date:'Y-m-d' }}" class="form-control form-control-sm bg-dark text-white border-secondary" onchange="this.form.submit()">
+      </form>
+    </div>
+  </div>
+
+  <!-- Summary Cards Row -->
+  <div class="row g-3 mb-4">
+    <!-- Total Food Calories -->
+    <div class="col-6 col-md-3">
+      <div class="card p-3 h-100">
+        <span class="text-muted small">Total Kalori Masuk</span>
+        <div class="fs-2 fw-bold text-white mt-1">{{ total_calories }} <span class="fs-6 text-muted">kcal</span></div>
+        <div class="text-muted small mt-auto">{{ food_logs|length }} jenis makanan dicatat</div>
+      </div>
+    </div>
+
+    <!-- Water Intake Progress -->
+    <div class="col-6 col-md-3">
+      <div class="card p-3 h-100">
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="text-muted small">Konsumsi Air Minum</span>
+          <span class="badge bg-info-subtle text-info">{{ water_percentage }}%</span>
+        </div>
+        <div class="fs-2 fw-bold text-vital-sky mt-1">{{ total_water }} <span class="fs-6 text-muted">/ {{ target_water }} ml</span></div>
+        <div class="progress mt-auto">
+          <div class="progress-bar bg-info" style="width: {{ water_percentage }}%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Meal Breakdown -->
+    <div class="col-6 col-md-3">
+      <div class="card p-3 h-100">
+        <span class="text-muted small">Sarapan & Siang</span>
+        <div class="fs-4 fw-bold text-white mt-1">{{ cat_summary.breakfast }} / {{ cat_summary.lunch }} <span class="fs-6 text-muted">kcal</span></div>
+        <div class="text-muted small mt-auto">Pagi & Tengah Hari</div>
+      </div>
+    </div>
+
+    <!-- Dinner & Snack -->
+    <div class="col-6 col-md-3">
+      <div class="card p-3 h-100">
+        <span class="text-muted small">Malam & Camilan</span>
+        <div class="fs-4 fw-bold text-white mt-1">{{ cat_summary.dinner }} / {{ cat_summary.snack }} <span class="fs-6 text-muted">kcal</span></div>
+        <div class="text-muted small mt-auto">Malam & Cemilan Sehat</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Water Quick Add & Hydration Section -->
+  <div class="card p-4 mb-4">
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-3">
+      <div>
+        <h5 class="fw-bold text-white mb-1">Pemantauan Air Minum (Hydration Tracker)</h5>
+        <span class="text-muted small">Target harian Anda: <strong>{{ target_water }} ml</strong></span>
+      </div>
+      <!-- Quick Add Buttons -->
+      <form method="POST" action="{% url 'add_water' %}" class="d-flex flex-wrap gap-2">
+        {% csrf_token %}
+        <input type="hidden" name="date" value="{{ current_date|date:'Y-m-d' }}">
+        <button type="submit" name="amount_ml" value="250" class="btn btn-sm btn-outline-info d-flex align-items-center gap-1">
+          <i data-lucide="droplet" style="width: 14px; height: 14px;"></i> +250 ml (Gelas)
+        </button>
+        <button type="submit" name="amount_ml" value="500" class="btn btn-sm btn-outline-info d-flex align-items-center gap-1">
+          <i data-lucide="droplet" style="width: 14px; height: 14px;"></i> +500 ml (Botol)
+        </button>
+        <button type="submit" name="amount_ml" value="750" class="btn btn-sm btn-outline-info d-flex align-items-center gap-1">
+          <i data-lucide="droplet" style="width: 14px; height: 14px;"></i> +750 ml
+        </button>
+      </form>
+    </div>
+
+    <!-- Hydration Logs Chips -->
+    {% if water_logs %}
+    <div class="d-flex flex-wrap gap-2 pt-2 border-top border-vital">
+      {% for w in water_logs %}
+      <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-dark border border-vital text-vital-sky small">
+        <i data-lucide="droplets" style="width: 12px; height: 12px;"></i>
+        <span>{{ w.amount_ml }} ml</span>
+        <span class="text-muted" style="font-size: 0.7rem;">({{ w.recorded_at|time:"H:i" }})</span>
+        <form method="POST" action="{% url 'delete_water' w.id %}" style="display:inline;">
+          {% csrf_token %}
+          <button type="submit" class="btn-close btn-close-white" style="font-size: 0.6rem;" title="Hapus"></button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-muted small pt-2 border-top border-vital">
+      Belum ada catatan air minum untuk tanggal ini. Klik tombol di atas untuk menambah.
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Food Logging & History Row -->
+  <div class="row g-4">
+    <!-- Food Add Form -->
+    <div class="col-12 col-lg-4">
+      <div class="card p-4 h-100">
+        <h5 class="fw-bold text-white mb-3">Catat Makanan Baru</h5>
+        <form method="POST" action="{% url 'add_food' %}">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label text-white small">Nama Makanan / Minuman</label>
+            {{ food_form.food_name }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label text-white small">Kategori Makan</label>
+            {{ food_form.meal_category }}
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label text-white small">Kalori (kcal)</label>
+              {{ food_form.calories }}
+            </div>
+            <div class="col-6">
+              <label class="form-label text-white small">Porsi / Takaran</label>
+              {{ food_form.quantity }}
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label text-white small">Tanggal</label>
+            {{ food_form.date }}
+          </div>
+          <div class="mb-4">
+            <label class="form-label text-white small">Catatan Tambahan</label>
+            {{ food_form.notes }}
+          </div>
+          <button type="submit" class="btn btn-vital w-100">Simpan Makanan</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Food Log List -->
+    <div class="col-12 col-lg-8">
+      <div class="card p-4 h-100">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <h5 class="fw-bold text-white mb-0">Daftar Makanan ({{ current_date|date:"d M Y" }})</h5>
+          <span class="badge bg-dark border border-vital text-vital-accent">Total: {{ total_calories }} kcal</span>
+        </div>
+
+        {% if food_logs %}
+        <div class="table-responsive">
+          <table class="table table-dark table-hover align-middle mb-0">
+            <thead>
+              <tr class="text-muted small text-uppercase">
+                <th>Makanan</th>
+                <th>Kategori</th>
+                <th>Porsi</th>
+                <th>Kalori</th>
+                <th class="text-end">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for f in food_logs %}
+              <tr>
+                <td>
+                  <div class="fw-semibold text-white">{{ f.food_name }}</div>
+                  {% if f.notes %}<div class="text-muted small">{{ f.notes }}</div>{% endif %}
+                </td>
+                <td>
+                  <span class="badge bg-dark border border-vital text-white">
+                    {{ f.get_meal_category_display }}
+                  </span>
+                </td>
+                <td class="text-muted small">{{ f.quantity }}</td>
+                <td><span class="fw-bold text-vital-accent">{{ f.calories }}</span> kcal</td>
+                <td class="text-end">
+                  <form method="POST" action="{% url 'delete_food' f.id %}" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger p-1" onclick="return confirm('Hapus {{ f.food_name }}?');">
+                      <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+          <div class="d-inline-flex p-3 rounded-circle bg-dark border border-vital text-muted mb-3">
+            <i data-lucide="utensils" style="width: 32px; height: 32px;"></i>
+          </div>
+          <h6 class="text-white fw-bold">Belum Ada Makanan Dicatat Hari Ini</h6>
+          <p class="text-muted small">
+            Gunakan formulir di samping untuk mencatat sarapan, makan siang, atau camilan Anda.
+          </p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

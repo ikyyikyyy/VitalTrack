@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+
+{% block title %}Monitoring Kesehatan & BMI - VitalTrack{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-4 gap-3">
+    <div>
+      <h2 class="fw-bold mb-1 text-white">Monitoring Kesehatan & Berat Badan</h2>
+      <p class="text-muted mb-0">Pantau perkembangan berat badan, evaluasi Body Mass Index (BMI), dan target kesehatan ideal.</p>
+    </div>
+    <div>
+      <a href="{% url 'calorie_calculator' %}" class="btn btn-vital-outline d-flex align-items-center gap-1">
+        <i data-lucide="calculator" style="width: 16px; height: 16px;"></i> Kalkulator Kalori MET
+      </a>
+    </div>
+  </div>
+
+  <!-- Medical Disclaimer Banner -->
+  <div class="alert alert-dark border border-vital d-flex align-items-center gap-2 mb-4">
+    <i data-lucide="alert-circle" class="text-warning" style="width: 20px; height: 20px; min-width: 20px;"></i>
+    <div class="small text-muted">
+      <strong class="text-white">Pemberitahuan Medis:</strong> Nilai BMI dan grafik pada aplikasi ini berfungsi sebagai indikator kebugaran umum dan referensi statistik. Metrik ini bukan merupakan diagnosis medis profesional. Konsultasikan dengan dokter spesialis untuk kebutuhan medis khusus.
+    </div>
+  </div>
+
+  <!-- Overview Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="card p-3 h-100">
+        <span class="text-muted small">Berat Terkini</span>
+        <div class="fs-2 fw-bold text-white mt-1">{{ current_weight }} <span class="fs-6 text-muted">kg</span></div>
+        <div class="text-muted small mt-auto">Tinggi: {{ current_height }} cm</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card p-3 h-100">
+        <span class="text-muted small">Target Berat</span>
+        <div class="fs-2 fw-bold text-vital-sky mt-1">{{ target_weight }} <span class="fs-6 text-muted">kg</span></div>
+        <div class="text-vital-sky small mt-auto">Selisih: {{ current_weight|floatformat:1 }} &rarr; {{ target_weight }} kg</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card p-3 h-100">
+        <span class="text-muted small">Indeks Massa Tubuh (BMI)</span>
+        <div class="fs-2 fw-bold text-vital-accent mt-1">{{ current_bmi }}</div>
+        <div class="small mt-auto">
+          <span class="badge bg-success-subtle text-success">{{ latest_metric.bmi_category|default:"Normal" }}</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card p-3 h-100">
+        <span class="text-muted small">Total Catatan</span>
+        <div class="fs-2 fw-bold text-warning mt-1">{{ metrics|length }}</div>
+        <div class="text-muted small mt-auto">Riwayat pengukuran tersimpan</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BMI Gauge / Scale Indicator -->
+  <div class="card p-4 mb-4">
+    <h5 class="fw-bold text-white mb-2">Skala Klasifikasi BMI (WHO)</h5>
+    <div class="row g-2 text-center text-white small mb-2">
+      <div class="col-3 p-2 rounded-2" style="background: rgba(56, 189, 248, 0.2); border: 1px solid #38BDF8;">
+        <div class="fw-bold text-vital-sky">&lt; 18.5</div>
+        <div class="text-muted" style="font-size: 0.75rem;">Kurus (Underweight)</div>
+      </div>
+      <div class="col-3 p-2 rounded-2" style="background: rgba(34, 197, 94, 0.2); border: 1px solid #22C55E;">
+        <div class="fw-bold text-vital-accent">18.5 - 24.9</div>
+        <div class="text-muted" style="font-size: 0.75rem;">Normal (Ideal)</div>
+      </div>
+      <div class="col-3 p-2 rounded-2" style="background: rgba(245, 158, 11, 0.2); border: 1px solid #F59E0B;">
+        <div class="fw-bold text-warning">25.0 - 29.9</div>
+        <div class="text-muted" style="font-size: 0.75rem;">Kelebihan Berat</div>
+      </div>
+      <div class="col-3 p-2 rounded-2" style="background: rgba(239, 68, 68, 0.2); border: 1px solid #EF4444;">
+        <div class="fw-bold text-danger">&ge; 30.0</div>
+        <div class="text-muted" style="font-size: 0.75rem;">Obesitas</div>
+      </div>
+    </div>
+    <div class="small text-muted">
+      Rumus: <span class="font-monospace text-white">BMI = Berat (kg) / (Tinggi (m))²</span>
+    </div>
+  </div>
+
+  <!-- Weight Progress Chart & Add Form -->
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-lg-8">
+      <div class="card p-3 p-md-4 h-100">
+        <h5 class="fw-bold text-white mb-3">Tren Berat Badan & BMI</h5>
+        <div style="position: relative; height: 280px;">
+          <canvas id="weightProgressChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+      <div class="card p-3 p-md-4 h-100">
+        <h5 class="fw-bold text-white mb-3">Tambah Pengukuran</h5>
+        <form method="POST">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label text-white small">Tanggal</label>
+            {{ form.date }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label text-white small">Berat Badan (kg)</label>
+            {{ form.weight_kg }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label text-white small">Tinggi Badan (cm)</label>
+            {{ form.height_cm }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label text-white small">Denyut Jantung Istirahat (bpm)</label>
+            {{ form.resting_heart_rate }}
+          </div>
+          <div class="mb-4">
+            <label class="form-label text-white small">Catatan</label>
+            {{ form.notes }}
+          </div>
+          <button type="submit" class="btn btn-vital w-100">Simpan Metrik</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Metric History Table -->
+  <div class="card p-3 p-md-4">
+    <h5 class="fw-bold text-white mb-3">Riwayat Pengukuran</h5>
+    {% if metrics %}
+    <div class="table-responsive">
+      <table class="table table-dark table-hover align-middle mb-0">
+        <thead>
+          <tr class="text-muted small text-uppercase">
+            <th>Tanggal</th>
+            <th>Berat Badan</th>
+            <th>Tinggi Badan</th>
+            <th>BMI</th>
+            <th>Klasifikasi</th>
+            <th>Heart Rate</th>
+            <th>Catatan</th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in metrics %}
+          <tr>
+            <td>{{ m.date|date:"d M Y" }}</td>
+            <td class="fw-bold text-white">{{ m.weight_kg }} kg</td>
+            <td>{{ m.height_cm }} cm</td>
+            <td class="fw-bold text-vital-sky">{{ m.bmi }}</td>
+            <td><span class="badge bg-dark border border-vital text-vital-accent">{{ m.bmi_category }}</span></td>
+            <td>{{ m.resting_heart_rate|default:"-" }} bpm</td>
+            <td class="small text-muted">{{ m.notes|default:"-" }}</td>
+            <td class="text-end">
+              <form method="POST" action="{% url 'delete_metric' m.id %}" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger p-1" onclick="return confirm('Hapus catatan tanggal {{ m.date }}?');">
+                  <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-4 text-muted small">
+      Belum ada data metrik kesehatan. Isi formulir di samping untuk mulai melacak.
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const dates = {{ chart_dates_json|safe }};
+  const weights = {{ chart_weights_json|safe }};
+  const bmis = {{ chart_bmis_json|safe }};
+
+  const ctx = document.getElementById('weightProgressChart');
+  if (ctx && dates.length > 0) {
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: dates,
+        datasets: [
+          {
+            label: 'Berat Badan (kg)',
+            data: weights,
+            borderColor: '#22C55E',
+            backgroundColor: 'rgba(34, 197, 94, 0.1)',
+            tension: 0.3,
+            fill: true,
+            yAxisID: 'y',
+          },
+          {
+            label: 'BMI',
+            data: bmis,
+            borderColor: '#38BDF8',
+            borderDash: [5, 5],
+            tension: 0.3,
+            fill: false,
+            yAxisID: 'y1',
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: {
+            grid: { color: 'rgba(255,255,255,0.05)' },
+            ticks: { color: '#94A3B8' }
+          },
+          y: {
+            type: 'linear',
+            position: 'left',
+            grid: { color: 'rgba(255,255,255,0.05)' },
+            ticks: { color: '#22C55E' },
+            title: { display: true, text: 'Berat (kg)', color: '#22C55E' }
+          },
+          y1: {
+            type: 'linear',
+            position: 'right',
+            grid: { drawOnChartArea: false },
+            ticks: { color: '#38BDF8' },
+            title: { display: true, text: 'BMI', color: '#38BDF8' }
+          }
+        },
+        plugins: {
+          legend: { labels: { color: '#F8FAFC' } }
+        }
+      }
+    });
+  }
+</script>
+{% endblock %}

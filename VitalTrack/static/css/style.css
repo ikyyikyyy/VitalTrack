@@ -1,0 +1,25 @@
+/* VitalTrack Custom Styling */
+:root {
+  --bg-main: #0B0F14;
+  --bg-secondary: #121922;
+  --bg-card: #18212B;
+  --accent-primary: #22C55E;
+  --accent-secondary: #38BDF8;
+  --text-main: #F8FAFC;
+  --text-muted: #94A3B8;
+  --border-dark: #232E3C;
+}
+
+body {
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+.tracking-tight {
+  letter-spacing: -0.025em;
+}
+
+.tracking-wider {
+  letter-spacing: 0.05em;
+}

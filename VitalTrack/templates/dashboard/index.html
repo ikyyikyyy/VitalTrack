@@ -1,0 +1,306 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard Kebugaran - VitalTrack{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <!-- Greeting Header -->
+  <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-4 gap-3">
+    <div>
+      <h2 class="fw-bold mb-1 text-white">Ringkasan Hari Ini</h2>
+      <p class="text-muted mb-0">Selamat beraktivitas, <span class="text-vital-accent fw-semibold">{{ user.first_name|default:user.username }}</span>. Terus tingkatkan performa kebugaran Anda!</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <a href="{% url 'calorie_calculator' %}" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1">
+        <i data-lucide="calculator" style="width: 14px; height: 14px;"></i> Hitung MET
+      </a>
+      <a href="{% url 'activity_live_gps' %}" class="btn btn-sm btn-vital d-flex align-items-center gap-1">
+        <i data-lucide="zap" style="width: 14px; height: 14px;"></i> Mulai Live GPS
+      </a>
+    </div>
+  </div>
+
+  <!-- Key Metrics Row (4 Cards) -->
+  <div class="row g-3 mb-4">
+    <!-- Calories Burned Today -->
+    <div class="col-6 col-xl-3">
+      <div class="card p-3 h-100">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <span class="text-muted small fw-medium">Kalori Terbakar</span>
+          <div class="p-2 rounded-2 bg-dark text-vital-accent border border-vital">
+            <i data-lucide="flame" style="width: 18px; height: 18px;"></i>
+          </div>
+        </div>
+        <div class="d-flex align-items-baseline gap-1 mb-1">
+          <span class="fs-3 fw-bold text-white">{{ today_calories }}</span>
+          <span class="text-muted small">kcal</span>
+        </div>
+        <div class="mt-auto">
+          <div class="d-flex justify-content-between small text-muted mb-1">
+            <span>Target: {{ goal.daily_calories }} kcal</span>
+            <span class="text-vital-accent">{{ cal_pct }}%</span>
+          </div>
+          <div class="progress">
+            <div class="progress-bar progress-bar-vital" style="width: {{ cal_pct }}%;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Total Steps Today -->
+    <div class="col-6 col-xl-3">
+      <div class="card p-3 h-100">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <span class="text-muted small fw-medium">Langkah Kaki</span>
+          <div class="p-2 rounded-2 bg-dark text-vital-sky border border-vital">
+            <i data-lucide="footprints" style="width: 18px; height: 18px;"></i>
+          </div>
+        </div>
+        <div class="d-flex align-items-baseline gap-1 mb-1">
+          <span class="fs-3 fw-bold text-white">{{ today_steps }}</span>
+          <span class="text-muted small">langkah</span>
+        </div>
+        <div class="mt-auto">
+          <div class="d-flex justify-content-between small text-muted mb-1">
+            <span>Target: {{ goal.daily_steps }}</span>
+            <span class="text-vital-sky">{{ steps_pct }}%</span>
+          </div>
+          <div class="progress">
+            <div class="progress-bar" style="width: {{ steps_pct }}%; background: #38BDF8;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Workout Duration Today -->
+    <div class="col-6 col-xl-3">
+      <div class="card p-3 h-100">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <span class="text-muted small fw-medium">Durasi Olahraga</span>
+          <div class="p-2 rounded-2 bg-dark text-warning border border-vital">
+            <i data-lucide="timer" style="width: 18px; height: 18px;"></i>
+          </div>
+        </div>
+        <div class="d-flex align-items-baseline gap-1 mb-1">
+          <span class="fs-3 fw-bold text-white">{{ today_duration }}</span>
+          <span class="text-muted small">menit</span>
+        </div>
+        <div class="mt-auto">
+          <div class="d-flex justify-content-between small text-muted mb-1">
+            <span>Target: {{ goal.daily_workout_minutes }} mnt</span>
+            <span class="text-warning">{{ duration_pct }}%</span>
+          </div>
+          <div class="progress">
+            <div class="progress-bar bg-warning" style="width: {{ duration_pct }}%;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Total Distance & Water -->
+    <div class="col-6 col-xl-3">
+      <div class="card p-3 h-100">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <span class="text-muted small fw-medium">Total Jarak / Air</span>
+          <div class="p-2 rounded-2 bg-dark text-info border border-vital">
+            <i data-lucide="map-pin" style="width: 18px; height: 18px;"></i>
+          </div>
+        </div>
+        <div class="d-flex align-items-baseline gap-1 mb-1">
+          <span class="fs-3 fw-bold text-white">{{ today_distance }}</span>
+          <span class="text-muted small">km</span>
+          <span class="text-muted ms-2 small">| {{ today_water }} ml</span>
+        </div>
+        <div class="mt-auto">
+          <div class="d-flex justify-content-between small text-muted mb-1">
+            <span>Air: {{ today_water }} / {{ goal.daily_water_ml }} ml</span>
+            <span class="text-info">{{ water_pct }}%</span>
+          </div>
+          <div class="progress">
+            <div class="progress-bar bg-info" style="width: {{ water_pct }}%;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts Row -->
+  <div class="row g-3 mb-4">
+    <!-- Weekly Activity Chart -->
+    <div class="col-12 col-lg-8">
+      <div class="card p-3 p-md-4 h-100">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <div>
+            <h5 class="fw-bold mb-0 text-white">Aktivitas Mingguan</h5>
+            <span class="text-muted small">Kalori terbakar (kcal) & durasi (menit) 7 hari terakhir</span>
+          </div>
+          <span class="badge bg-dark border border-vital text-vital-accent">7 Hari Terakhir</span>
+        </div>
+        <div style="position: relative; height: 260px;">
+          <canvas id="weeklyActivityChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Health Overview & BMI Widget -->
+    <div class="col-12 col-lg-4">
+      <div class="card p-3 p-md-4 h-100">
+        <h5 class="fw-bold mb-3 text-white">Status Kesehatan</h5>
+        
+        <div class="p-3 rounded-3 bg-vital-sec border border-vital mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="text-muted small">Berat Badan Terkini</span>
+            <span class="badge bg-dark text-vital-accent border border-vital">Target: {{ profile.target_weight_kg }} kg</span>
+          </div>
+          <div class="fs-2 fw-bold text-white">{{ current_weight }} <span class="fs-6 text-muted">kg</span></div>
+        </div>
+
+        <div class="p-3 rounded-3 bg-vital-sec border border-vital mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="text-muted small">Indeks Massa Tubuh (BMI)</span>
+            <span class="badge bg-success-subtle text-success">{{ bmi_category }}</span>
+          </div>
+          <div class="fs-2 fw-bold text-white">{{ current_bmi }} <span class="fs-6 text-muted">kg/m²</span></div>
+          <div class="text-muted" style="font-size: 0.72rem;">*Standar WHO. Bukan pengganti diagnosis medis resmi.</div>
+        </div>
+
+        <a href="{% url 'health_overview' %}" class="btn btn-vital-outline w-100 btn-sm mt-auto">
+          Lihat Riwayat & Grafik Lengkap &rarr;
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Activities & Empty State -->
+  <div class="card p-3 p-md-4">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <div>
+        <h5 class="fw-bold mb-0 text-white">Aktivitas Terbaru</h5>
+        <span class="text-muted small">Catatan sesi latihan terakhir Anda</span>
+      </div>
+      <a href="{% url 'activity_list' %}" class="btn btn-sm btn-outline-secondary">Semua Aktivitas &rarr;</a>
+    </div>
+
+    {% if recent_activities %}
+    <div class="table-responsive">
+      <table class="table table-dark table-hover align-middle mb-0">
+        <thead>
+          <tr class="text-muted small text-uppercase">
+            <th>Aktivitas</th>
+            <th>Tanggal</th>
+            <th>Durasi</th>
+            <th>Jarak</th>
+            <th>Kalori</th>
+            <th>Kecepatan</th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for act in recent_activities %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-dark border border-vital text-vital-accent p-2">
+                  <i data-lucide="{% if act.activity_type == 'running' %}activity{% elif act.activity_type == 'cycling' %}bike{% elif act.activity_type == 'swimming' %}waves{% else %}dumbbell{% endif %}" style="width: 16px; height: 16px;"></i>
+                </span>
+                <div>
+                  <div class="fw-semibold text-white">{{ act.name }}</div>
+                  <div class="text-muted small">{{ act.get_activity_type_display }}</div>
+                </div>
+              </div>
+            </td>
+            <td>{{ act.date }}</td>
+            <td>{{ act.duration_minutes }} menit</td>
+            <td>{{ act.distance_km }} km</td>
+            <td><span class="text-vital-accent fw-bold">{{ act.calories_burned }}</span> kcal</td>
+            <td>{{ act.average_speed_kmh }} km/h</td>
+            <td class="text-end">
+              <a href="{% url 'activity_detail' act.id %}" class="btn btn-sm btn-outline-light">Rincian</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <!-- Empty State -->
+    <div class="text-center py-5">
+      <div class="d-inline-flex p-3 rounded-circle bg-dark border border-vital text-muted mb-3">
+        <i data-lucide="dumbbell" style="width: 32px; height: 32px;"></i>
+      </div>
+      <h6 class="text-white fw-bold">Belum Ada Aktivitas Terdaftar</h6>
+      <p class="text-muted small mx-auto mb-3" style="max-width: 400px;">
+        Mulai catat sesi olahraga pertama Anda atau hidupkan Live GPS tracker untuk merekam lari secara langsung.
+      </p>
+      <div class="d-flex justify-content-center gap-2">
+        <a href="{% url 'activity_add' %}" class="btn btn-sm btn-vital">Tambah Aktivitas Manual</a>
+        <a href="{% url 'activity_live_gps' %}" class="btn btn-sm btn-vital-outline">Mulai Live GPS</a>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const weeklyLabels = {{ weekly_labels_json|safe }};
+  const weeklyCalories = {{ weekly_calories_json|safe }};
+  const weeklyDurations = {{ weekly_durations_json|safe }};
+
+  const ctx = document.getElementById('weeklyActivityChart');
+  if (ctx) {
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: weeklyLabels,
+        datasets: [
+          {
+            label: 'Kalori Terbakar (kcal)',
+            data: weeklyCalories,
+            backgroundColor: '#22C55E',
+            borderRadius: 6,
+            yAxisID: 'y',
+          },
+          {
+            label: 'Durasi (menit)',
+            data: weeklyDurations,
+            backgroundColor: '#38BDF8',
+            borderRadius: 6,
+            yAxisID: 'y1',
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: {
+            grid: { color: 'rgba(255,255,255,0.05)' },
+            ticks: { color: '#94A3B8' }
+          },
+          y: {
+            type: 'linear',
+            position: 'left',
+            grid: { color: 'rgba(255,255,255,0.05)' },
+            ticks: { color: '#22C55E' },
+            title: { display: true, text: 'Kalori (kcal)', color: '#22C55E' }
+          },
+          y1: {
+            type: 'linear',
+            position: 'right',
+            grid: { drawOnChartArea: false },
+            ticks: { color: '#38BDF8' },
+            title: { display: true, text: 'Menit', color: '#38BDF8' }
+          }
+        },
+        plugins: {
+          legend: {
+            labels: { color: '#F8FAFC' }
+          }
+        }
+      }
+    });
+  }
+</script>
+{% endblock %}

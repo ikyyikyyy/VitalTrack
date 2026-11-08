@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} - VitalTrack{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0" style="max-width: 760px;">
+  <div class="mb-4">
+    <a href="{% url 'activity_list' %}" class="text-muted text-decoration-none small d-flex align-items-center gap-1 mb-2">
+      <i data-lucide="arrow-left" style="width: 14px; height: 14px;"></i> Kembali ke Riwayat
+    </a>
+    <h2 class="fw-bold text-white mb-1">{{ title }}</h2>
+    <p class="text-muted small">Catat rincian sesi olahraga Anda secara detail.</p>
+  </div>
+
+  <div class="card p-4">
+    <form method="POST">
+      {% csrf_token %}
+
+      <div class="mb-3">
+        <label class="form-label text-white small fw-medium">Nama Aktivitas</label>
+        {{ form.name }}
+        {% if form.name.errors %}<div class="text-danger small mt-1">{{ form.name.errors }}</div>{% endif %}
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-12 col-md-6">
+          <label class="form-label text-white small fw-medium">Kategori Olahraga</label>
+          {{ form.activity_type }}
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="form-label text-white small fw-medium">Tanggal</label>
+          {{ form.date }}
+        </div>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-6 col-md-4">
+          <label class="form-label text-white small fw-medium">Durasi (Menit)</label>
+          {{ form.duration_minutes }}
+        </div>
+        <div class="col-6 col-md-4">
+          <label class="form-label text-white small fw-medium">Jarak (KM)</label>
+          {{ form.distance_km }}
+        </div>
+        <div class="col-12 col-md-4">
+          <label class="form-label text-white small fw-medium">Langkah (Opsional)</label>
+          {{ form.steps }}
+        </div>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-12 col-md-6">
+          <label class="form-label text-white small fw-medium">Estimasi Kalori Terbakar (kcal)</label>
+          {{ form.calories_burned }}
+          <div class="form-text text-muted" style="font-size: 0.75rem;">
+            Tips: Gunakan <a href="{% url 'calorie_calculator' %}" class="text-vital-accent">Kalkulator MET</a> jika ragu.
+          </div>
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="form-label text-white small fw-medium">Kecepatan Rata-rata (km/jam)</label>
+          {{ form.average_speed_kmh }}
+        </div>
+      </div>
+
+      <div class="mb-4">
+        <label class="form-label text-white small fw-medium">Catatan / Rute</label>
+        {{ form.notes }}
+      </div>
+
+      <div class="d-flex justify-content-end gap-2">
+        <a href="{% url 'activity_list' %}" class="btn btn-outline-secondary">Batal</a>
+        <button type="submit" class="btn btn-vital px-4">Simpan Aktivitas</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

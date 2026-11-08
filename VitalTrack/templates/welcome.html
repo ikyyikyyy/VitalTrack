@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Selamat Datang di VitalTrack - Health & Fitness Monitoring{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row align-items-center g-5 py-4">
+    <div class="col-12 col-lg-7">
+      <span class="badge bg-dark border border-vital text-vital-accent px-3 py-2 mb-3">
+        <i data-lucide="shield-check" style="width: 14px; height: 14px; margin-right: 6px;"></i>
+        Multi-User Fitness & Health Monitoring
+      </span>
+      <h1 class="display-5 fw-bold text-white mb-3">
+        Pantau Aktivitas Fisik, <span class="text-vital-accent">Kalori MET</span> &amp; <span class="text-vital-sky">BMI</span> Secara Presisi.
+      </h1>
+      <p class="text-muted fs-6 mb-4">
+        VitalTrack membantu Anda mencatat sesi olahraga, melacak rute lari dengan Live GPS, menghitung estimasi kalori metode ilmiah MET, memantau perkembangan berat badan &amp; BMI standar WHO, serta mengelola asupan nutrisi dan hidrasi harian dalam satu dashboard pribadi yang terisolasi.
+      </p>
+      <div class="d-flex flex-wrap gap-3">
+        <a href="{% url 'register' %}" class="btn btn-vital px-4 py-3 fw-bold d-flex align-items-center gap-2">
+          <span>Mulai Sekarang</span>
+          <i data-lucide="arrow-right" style="width: 18px; height: 18px;"></i>
+        </a>
+        <a href="{% url 'login' %}" class="btn btn-vital-outline px-4 py-3 fw-bold d-flex align-items-center gap-2">
+          <i data-lucide="log-in" style="width: 18px; height: 18px;"></i>
+          <span>Login</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-5">
+      <div class="card p-4 shadow-lg border-vital">
+        <div class="d-flex justify-content-between align-items-center border-bottom border-vital pb-3 mb-3">
+          <span class="fw-bold text-white small text-uppercase">VitalTrack Telemetry</span>
+          <span class="badge bg-dark border border-vital text-vital-sky">REAL-TIME ENGINE</span>
+        </div>
+        <div class="row g-3">
+          <div class="col-6">
+            <div class="p-3 rounded-3 bg-vital-sec border border-vital">
+              <div class="text-muted small">Kalori MET</div>
+              <div class="fs-4 fw-bold text-vital-accent mt-1">540 kcal</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-3 rounded-3 bg-vital-sec border border-vital">
+              <div class="text-muted small">Langkah Harian</div>
+              <div class="fs-4 fw-bold text-vital-sky mt-1">8.420</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-3 rounded-3 bg-vital-sec border border-vital">
+              <div class="text-muted small">Indeks BMI WHO</div>
+              <div class="fs-4 fw-bold text-white mt-1">22.0 <span class="fs-6 text-vital-accent">Normal</span></div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-3 rounded-3 bg-vital-sec border border-vital">
+              <div class="text-muted small">Target Hidrasi</div>
+              <div class="fs-4 fw-bold text-info mt-1">2.500 ml</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

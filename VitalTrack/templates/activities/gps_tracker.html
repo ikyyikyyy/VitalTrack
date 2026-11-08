@@ -1,0 +1,329 @@
+{% extends "base.html" %}
+
+{% block title %}Live GPS Tracker - VitalTrack{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0" style="max-width: 840px;">
+  <div class="mb-4">
+    <a href="{% url 'activity_list' %}" class="text-muted text-decoration-none small d-flex align-items-center gap-1 mb-2">
+      <i data-lucide="arrow-left" style="width: 14px; height: 14px;"></i> Kembali ke Riwayat
+    </a>
+    <h2 class="fw-bold text-white mb-1">Live GPS Activity Tracker</h2>
+    <p class="text-muted small">
+      Lacak lari, jalan, atau bersepeda Anda secara langsung menggunakan sensor Geolocation browser.
+    </p>
+  </div>
+
+  <!-- Notification Banner regarding Background Tracking -->
+  <div class="alert alert-dark border border-vital d-flex align-items-center gap-2 mb-4">
+    <i data-lucide="info" class="text-vital-sky" style="width: 20px; height: 20px; min-width: 20px;"></i>
+    <div class="small text-muted">
+      <strong class="text-white">Pemberitahuan Browser:</strong> Pelacakan GPS berjalan aktif saat tab browser tetap terbuka. Browser membatasi akses GPS jika tab diminimalkan atau layar dikunci.
+    </div>
+  </div>
+
+  <!-- Main Tracker Display Card -->
+  <div class="card p-4 mb-4 text-center">
+    <!-- Activity Selector -->
+    <div class="d-inline-flex align-items-center justify-content-center gap-2 mb-3">
+      <label class="text-muted small">Pilih Mode:</label>
+      <select id="gpsActivityType" class="form-select form-select-sm bg-dark text-white border-secondary w-auto">
+        <option value="running">Lari (Running)</option>
+        <option value="cycling">Bersepeda (Cycling)</option>
+        <option value="walking">Jalan Cepat (Walking)</option>
+        <option value="hiking">Hiking / Mendaki</option>
+      </select>
+    </div>
+
+    <!-- Timer Display -->
+    <div class="display-3 fw-bold text-white font-monospace mb-2" id="gpsTimer">
+      00:00:00
+    </div>
+    <div class="text-vital-accent small fw-bold text-uppercase tracking-wider mb-4" id="trackerStatus">
+      Siap Memulai
+    </div>
+
+    <!-- Live Stats Grid (Distance, Pace, Calories) -->
+    <div class="row g-3 mb-4">
+      <div class="col-4">
+        <div class="p-3 rounded-3 bg-vital-sec border border-vital">
+          <div class="text-muted small">Jarak (KM)</div>
+          <div class="fs-2 fw-bold text-vital-sky mt-1" id="gpsDistance">0.00</div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="p-3 rounded-3 bg-vital-sec border border-vital">
+          <div class="text-muted small">Pace (Min/KM)</div>
+          <div class="fs-2 fw-bold text-warning mt-1" id="gpsPace">--:--</div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="p-3 rounded-3 bg-vital-sec border border-vital">
+          <div class="text-muted small">Kalori (Kcal)</div>
+          <div class="fs-2 fw-bold text-vital-accent mt-1" id="gpsCalories">0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Canvas Trace -->
+    <div class="bg-dark rounded-3 p-3 border border-vital mb-4" style="height: 240px; position: relative;">
+      <canvas id="liveGpsCanvas" width="760" height="220" style="width: 100%; height: 100%;"></canvas>
+      <div id="gpsPointCount" class="position-absolute bottom-0 end-0 p-2 text-muted" style="font-size: 0.7rem;">
+        0 Titik GPS
+      </div>
+    </div>
+
+    <!-- Control Buttons: Start, Pause, Resume, Finish -->
+    <div class="d-flex justify-content-center gap-3">
+      <button id="btnStart" class="btn btn-vital px-4 py-2 fs-6 d-flex align-items-center gap-2">
+        <i data-lucide="play" style="width: 18px; height: 18px;"></i> Mulai Sesi
+      </button>
+
+      <button id="btnPause" class="btn btn-warning px-4 py-2 fs-6 d-none align-items-center gap-2">
+        <i data-lucide="pause" style="width: 18px; height: 18px;"></i> Jeda (Pause)
+      </button>
+
+      <button id="btnResume" class="btn btn-vital px-4 py-2 fs-6 d-none align-items-center gap-2">
+        <i data-lucide="play" style="width: 18px; height: 18px;"></i> Lanjutkan (Resume)
+      </button>
+
+      <button id="btnFinish" class="btn btn-danger px-4 py-2 fs-6 d-none align-items-center gap-2">
+        <i data-lucide="square" style="width: 18px; height: 18px;"></i> Selesai & Simpan
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  let watchId = null;
+  let timerInterval = null;
+  let secondsElapsed = 0;
+  let isTracking = false;
+  let isPaused = false;
+  let coordinates = [];
+  let totalDistanceKm = 0.0;
+  const userWeight = {{ user.profile.current_weight_kg|default:70.0 }};
+
+  const timerEl = document.getElementById('gpsTimer');
+  const statusEl = document.getElementById('trackerStatus');
+  const distanceEl = document.getElementById('gpsDistance');
+  const paceEl = document.getElementById('gpsPace');
+  const caloriesEl = document.getElementById('gpsCalories');
+  const canvas = document.getElementById('liveGpsCanvas');
+  const ctx = canvas.getContext('2d');
+  const pointCountEl = document.getElementById('gpsPointCount');
+
+  const btnStart = document.getElementById('btnStart');
+  const btnPause = document.getElementById('btnPause');
+  const btnResume = document.getElementById('btnResume');
+  const btnFinish = document.getElementById('btnFinish');
+
+  function formatTime(secs) {
+    const h = Math.floor(secs / 3600);
+    const m = Math.floor((secs % 3600) / 60);
+    const s = secs % 60;
+    return `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+  }
+
+  function haversineDistance(lat1, lon1, lat2, lon2) {
+    const R = 6371; // km
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+              Math.sin(dLon/2) * Math.sin(dLon/2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    return R * c;
+  }
+
+  function drawLiveRoute() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (coordinates.length < 2) return;
+
+    const lats = coordinates.map(c => c.lat);
+    const lngs = coordinates.map(c => c.lng);
+    const minLat = Math.min(...lats);
+    const maxLat = Math.max(...lats);
+    const minLng = Math.min(...lngs);
+    const maxLng = Math.max(...lngs);
+
+    const pad = 20;
+    const w = canvas.width - pad * 2;
+    const h = canvas.height - pad * 2;
+    const latRange = (maxLat - minLat) || 0.0001;
+    const lngRange = (maxLng - minLng) || 0.0001;
+
+    function getX(lng) { return pad + ((lng - minLng) / lngRange) * w; }
+    function getY(lat) { return canvas.height - (pad + ((lat - minLat) / latRange) * h); }
+
+    ctx.strokeStyle = '#22C55E';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(getX(coordinates[0].lng), getY(coordinates[0].lat));
+
+    for (let i = 1; i < coordinates.length; i++) {
+      ctx.lineTo(getX(coordinates[i].lng), getY(coordinates[i].lat));
+    }
+    ctx.stroke();
+
+    // Latest location dot
+    const latest = coordinates[coordinates.length - 1];
+    ctx.fillStyle = '#38BDF8';
+    ctx.beginPath();
+    ctx.arc(getX(latest.lng), getY(latest.lat), 6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function handlePositionUpdate(pos) {
+    if (isPaused) return;
+    const lat = pos.coords.latitude;
+    const lng = pos.coords.longitude;
+
+    if (coordinates.length > 0) {
+      const prev = coordinates[coordinates.length - 1];
+      const d = haversineDistance(prev.lat, prev.lng, lat, lng);
+      if (d > 0.001) { // minimum 1 meter difference to avoid GPS drift noise
+        totalDistanceKm += d;
+      }
+    }
+
+    coordinates.push({ lat, lng, time: new Date().toISOString() });
+    pointCountEl.innerText = `${coordinates.length} Titik GPS`;
+    distanceEl.innerText = totalDistanceKm.toFixed(2);
+
+    // Calculate pace
+    if (totalDistanceKm > 0.05 && secondsElapsed > 0) {
+      const paceSec = secondsElapsed / totalDistanceKm;
+      const pMin = Math.floor(paceSec / 60);
+      const pSec = Math.floor(paceSec % 60);
+      paceEl.innerText = `${pMin}:${pSec.toString().padStart(2,'0')}`;
+    }
+
+    // Calculate MET calorie
+    // Approx 9.8 MET for running
+    const met = 9.8;
+    const durationMin = secondsElapsed / 60;
+    const cal = (met * 3.5 * userWeight / 200) * durationMin;
+    caloriesEl.innerText = Math.round(cal);
+
+    drawLiveRoute();
+  }
+
+  function startTracking() {
+    if (!navigator.geolocation) {
+      alert("Browser Anda tidak mendukung Geolocation API.");
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        isTracking = true;
+        isPaused = false;
+        statusEl.innerText = "SEDANG MEREKAM...";
+        statusEl.className = "text-vital-accent small fw-bold text-uppercase tracking-wider mb-4";
+
+        btnStart.classList.add('d-none');
+        btnPause.classList.remove('d-none');
+        btnPause.classList.add('d-flex');
+        btnFinish.classList.remove('d-none');
+        btnFinish.classList.add('d-flex');
+
+        timerInterval = setInterval(() => {
+          secondsElapsed++;
+          timerEl.innerText = formatTime(secondsElapsed);
+        }, 1000);
+
+        handlePositionUpdate(pos);
+
+        watchId = navigator.geolocation.watchPosition(
+          handlePositionUpdate,
+          (err) => console.warn("GPS Warning:", err.message),
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 1000 }
+        );
+      },
+      (err) => {
+        alert("Mohon berikan izin akses lokasi (GPS) pada browser untuk memulai pelacakan.");
+      },
+      { enableHighAccuracy: true }
+    );
+  }
+
+  function pauseTracking() {
+    isPaused = true;
+    clearInterval(timerInterval);
+    statusEl.innerText = "DIJEDA (PAUSED)";
+    statusEl.className = "text-warning small fw-bold text-uppercase tracking-wider mb-4";
+
+    btnPause.classList.add('d-none');
+    btnPause.classList.remove('d-flex');
+    btnResume.classList.remove('d-none');
+    btnResume.classList.add('d-flex');
+  }
+
+  function resumeTracking() {
+    isPaused = false;
+    statusEl.innerText = "SEDANG MEREKAM...";
+    statusEl.className = "text-vital-accent small fw-bold text-uppercase tracking-wider mb-4";
+
+    btnResume.classList.add('d-none');
+    btnResume.classList.remove('d-flex');
+    btnPause.classList.remove('d-none');
+    btnPause.classList.add('d-flex');
+
+    timerInterval = setInterval(() => {
+      secondsElapsed++;
+      timerEl.innerText = formatTime(secondsElapsed);
+    }, 1000);
+  }
+
+  async function finishTracking() {
+    if (!confirm("Selesaikan sesi dan simpan aktivitas ini ke akun Anda?")) return;
+
+    if (watchId) navigator.geolocation.clearWatch(watchId);
+    if (timerInterval) clearInterval(timerInterval);
+
+    const actType = document.getElementById('gpsActivityType').value;
+    const durationMin = Math.max(1, Math.round(secondsElapsed / 60));
+    const calories = parseFloat(caloriesEl.innerText) || 0;
+    const avgSpeed = durationMin > 0 ? (totalDistanceKm / (durationMin / 60)).toFixed(1) : 0;
+
+    const payload = {
+      name: `Sesi ${actType.toUpperCase()} Live GPS`,
+      activity_type: actType,
+      duration_minutes: durationMin,
+      distance_km: parseFloat(totalDistanceKm.toFixed(2)),
+      calories_burned: calories,
+      average_speed_kmh: parseFloat(avgSpeed),
+      coordinates: coordinates,
+      notes: `Direkam dengan VitalTrack Live GPS Tracker. Total waktu: ${formatTime(secondsElapsed)}`
+    };
+
+    try {
+      const resp = await fetch("{% url 'save_gps_activity_api' %}", {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: JSON.stringify(payload)
+      });
+      const data = await resp.json();
+      if (data.status === 'success') {
+        window.location.href = `/activities/${data.activity_id}/`;
+      } else {
+        alert("Gagal menyimpan aktivitas: " + data.message);
+      }
+    } catch (e) {
+      alert("Terjadi kesalahan saat menyimpan: " + e.message);
+    }
+  }
+
+  btnStart.addEventListener('click', startTracking);
+  btnPause.addEventListener('click', pauseTracking);
+  btnResume.addEventListener('click', resumeTracking);
+  btnFinish.addEventListener('click', finishTracking);
+</script>
+{% endblock %}
